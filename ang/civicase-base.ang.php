@@ -10,23 +10,27 @@
 
 use CRM_Civicase_Helper_GlobRecursive as GlobRecursive;
 
-/**
- * Get a list of JS files.
- *
- * @return array
- *   list of js files
- */
-function get_base_js_files() {
-  return array_merge(
-    [
-      Civi::service('asset_builder')->getUrl('visual-bundle.js'),
-      'ang/civicase-base.js',
-    ],
-    GlobRecursive::getRelativeToExtension(
-      'uk.co.compucorp.civicase',
-      'ang/civicase-base/*.js'
-    )
-  );
+if (!function_exists('get_base_js_files')) {
+
+  /**
+   * Get a list of JS files.
+   *
+   * @return array
+   *   list of js files
+   */
+  function get_base_js_files() {
+    return array_merge(
+      [
+        Civi::service('asset_builder')->getUrl('visual-bundle.js'),
+        'ang/civicase-base.js',
+      ],
+      GlobRecursive::getRelativeToExtension(
+        'uk.co.compucorp.civicase',
+        'ang/civicase-base/*.js'
+      )
+    );
+  }
+
 }
 
 return [

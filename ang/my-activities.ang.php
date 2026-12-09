@@ -10,22 +10,26 @@
 
 use CRM_Civicase_Helper_GlobRecursive as GlobRecursive;
 
-/**
- * Get a list of JS files.
- *
- * @return array
- *   list of js files
- */
-function get_my_activities_js_files() {
-  return array_merge(
-    [
-      'ang/my-activities.js',
-    ],
-    GlobRecursive::getRelativeToExtension(
-      'uk.co.compucorp.civicase',
-      'ang/my-activities/*.js'
-    )
-  );
+if (!function_exists('get_my_activities_js_files')) {
+
+  /**
+   * Get a list of JS files.
+   *
+   * @return array
+   *   list of js files
+   */
+  function get_my_activities_js_files() {
+    return array_merge(
+      [
+        'ang/my-activities.js',
+      ],
+      GlobRecursive::getRelativeToExtension(
+        'uk.co.compucorp.civicase',
+        'ang/my-activities/*.js'
+      )
+    );
+  }
+
 }
 
 $requires = [
