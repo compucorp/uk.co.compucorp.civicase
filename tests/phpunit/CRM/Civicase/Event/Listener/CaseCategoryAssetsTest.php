@@ -30,7 +30,7 @@ class CRM_Civicase_Event_Listener_CaseCategoryAssetsTest extends BaseHeadlessTes
   /**
    * {@inheritDoc}
    */
-  public function setUp() {
+  public function setUp(): void {
     parent::setUp();
     $this->locale = CRM_Core_I18n::getLocale();
     $this->originalLocaleStrings = Civi::$statics[CRM_Core_I18n::class] ?? NULL;
@@ -40,7 +40,7 @@ class CRM_Civicase_Event_Listener_CaseCategoryAssetsTest extends BaseHeadlessTes
   /**
    * {@inheritDoc}
    */
-  public function tearDown() {
+  public function tearDown(): void {
     if ($this->originalLocaleStrings === NULL) {
       unset(Civi::$statics[CRM_Core_I18n::class]);
     }

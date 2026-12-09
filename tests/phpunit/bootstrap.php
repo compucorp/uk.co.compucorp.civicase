@@ -2,7 +2,16 @@
 
 ini_set('memory_limit', '2G');
 ini_set('safe_mode', 0);
-eval(cv('php:boot --level=classloader', 'phpcode'));
+
+define('CIVICRM_CONTAINER_CACHE', 'never');
+define('CIVICRM_TEST', 1);
+putenv('CIVICRM_UF=' . ($_ENV['CIVICRM_UF'] = 'UnitTests'));
+
+// Boot to settings level only: Civi\Test::headless() installs the schema into
+// the (initially empty) test database before the first headless test runs.
+// phpcs:disable
+eval(cv('php:boot --level=settings', 'phpcode'));
+// phpcs:enable
 
 //This will redirect all mails to the database.
 define('CIVICRM_MAILER_SPOOL', 1);
