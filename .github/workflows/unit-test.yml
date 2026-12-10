@@ -5,19 +5,21 @@ on: pull_request
 jobs:
   run-unit-tests:
 
-    runs-on: ubuntu-22.04
-    container: compucorp/civicrm-buildkit:1.3.1-php8.0-chrome
+    runs-on: ubuntu-latest
+    container:
+      image: compucorp/php-fpm.civicrm:8.1
+      options: --user root
 
     env:
       CIVICRM_EXTENSIONS_DIR: site/web/sites/all/modules/civicrm/tools/extensions
 
     services:
       mysql:
-        image: mysql:5.7
+        image: mysql:8.0
         env:
           MYSQL_ROOT_PASSWORD: root
         ports:
-        - 3306
+          - 3306
         options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
 
     steps:
@@ -25,22 +27,27 @@ jobs:
         run: echo "SET GLOBAL sql_mode=(SELECT REPLACE(@@sql_mode,'ONLY_FULL_GROUP_BY',''));" | mysql -u root --password=root --host=mysql
 
       - name: Config amp
-        run : amp config:set --mysql_dsn=mysql://root:root@mysql:3306
+        run: amp config:set --mysql_dsn=mysql://root:root@mysql:3306
+
+      - name: Downgrade buildkit Composer for CiviCRM compatibility
+        run: |
+          curl -sS https://getcomposer.org/download/2.2.24/composer.phar -o /opt/buildkit/bin/composer
+          chmod +x /opt/buildkit/bin/composer
 
       - name: Build Drupal site
-        run: civibuild create drupal-clean --civi-ver 5.51.3 --cms-ver 7.79 --web-root $GITHUB_WORKSPACE/site
+        run: /opt/buildkit/bin/civibuild create drupal-clean --civi-ver 6.4.1 --cms-ver 7.100 --web-root $GITHUB_WORKSPACE/site
 
       - uses: compucorp/apply-patch@1.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           repo: compucorp/civicrm-core
-          version: 5.51.3
+          version: 6.4.1
           path: site/web/sites/all/modules/civicrm
 
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
         with:
-            path: ${{ env.CIVICRM_EXTENSIONS_DIR }}/uk.co.compucorp.civicase
+          path: ${{ env.CIVICRM_EXTENSIONS_DIR }}/uk.co.compucorp.civicase
 
       - name: Installing CiviCase and its dependencies
         working-directory: ${{ env.CIVICRM_EXTENSIONS_DIR }}
@@ -49,16 +56,50 @@ jobs:
           git clone --depth 1 https://github.com/compucorp/uk.co.compucorp.usermenu.git
           cv en shoreditch usermenu civicase
 
+      - name: Setup Test DB
+        run: echo "CREATE DATABASE civicrm_test;" | mysql -u root --password=root --host=mysql
+
+      - name: Update civicrm.settings.php
+        run: |
+          FILE_PATH="$GITHUB_WORKSPACE/site/web/sites/default/civicrm.settings.php"
+          INSERT_LINE="\$GLOBALS['_CV']['TEST_DB_DSN'] = 'mysql://root:root@mysql:3306/civicrm_test?new_link=true';"
+          TMP_FILE=$(mktemp)
+          while IFS= read -r line
+          do
+              echo "$line" >> "$TMP_FILE"
+              if [ "$line" = "<?php" ]; then
+                  echo "$INSERT_LINE" >> "$TMP_FILE"
+              fi
+          done < "$FILE_PATH"
+          mv "$TMP_FILE" "$FILE_PATH"
+          echo "File modified successfully."
+
+      # The php-fpm.civicrm image has neither nvm nor Chrome, both of which
+      # the karma suite needs: Node comes from .nvmrc, Chrome from Google's
+      # stable .deb (apt pulls in its shared-library dependencies).
+      # The image is Debian 11, whose bullseye-security pool now 404s on the
+      # versions its index lists, so that suite is dropped before installing.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ${{ env.CIVICRM_EXTENSIONS_DIR }}/uk.co.compucorp.civicase/.nvmrc
+
+      - name: Install Chrome for the JS unit tests
+        run: |
+          sed -i '/bullseye-security/d' /etc/apt/sources.list
+          apt-get update -qq
+          curl -sSL -o /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+          apt-get install -y -qq /tmp/chrome.deb
+          rm /tmp/chrome.deb
+          echo "CHROME_BIN=$(command -v google-chrome-stable)" >> $GITHUB_ENV
+          google-chrome-stable --version
+
       - name: Run JS unit tests
         working-directory: ${{ env.CIVICRM_EXTENSIONS_DIR }}/uk.co.compucorp.civicase
         run: |
-          [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
-          nvm install
-          nvm use
           npm ci
           npx gulp test
 
       - name: Run phpunit tests
-        if: ${{ always() }}
+        if: ${{ !cancelled() }}
         working-directory: ${{ env.CIVICRM_EXTENSIONS_DIR }}/uk.co.compucorp.civicase
-        run: phpunit5
+        run: phpunit9

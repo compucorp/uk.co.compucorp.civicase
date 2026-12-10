@@ -61,7 +61,7 @@ class CRM_Civicase_BAO_CaseContactLockTest extends TestCase implements HeadlessI
 
       foreach ($result['values'] as $currentLock) {
         $this->assertEquals($currentLock['case_id'], $currentCase);
-        $this->assertContains($currentLock['contact_id'], $contacts);
+        $this->assertContainsEquals($currentLock['contact_id'], $contacts);
       }
     }
   }
@@ -71,10 +71,9 @@ class CRM_Civicase_BAO_CaseContactLockTest extends TestCase implements HeadlessI
    *
    * Tests an exception is thrown if one if either of the parameters passed to
    * createLocks method of BAO is not an array.
-   *
-   * @expectedException API_Exception
    */
   public function testExceptionThrownOnNonInputParametersToCreateLocks() {
+    $this->expectException(CRM_Core_Exception::class);
     CRM_Civicase_BAO_CaseContactLock::createLocks(1, 2);
   }
 

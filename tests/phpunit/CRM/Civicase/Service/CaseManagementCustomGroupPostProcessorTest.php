@@ -59,7 +59,7 @@ class CRM_Civicase_Service_CaseManagementCustomGroupPostProcessorTest extends Ba
   private function getCustomGroupObject() {
     $customGroup = new CustomGroup();
     $customGroup->extends = 'Cases';
-    $customGroup->title = 'Group' . uniqid();
+    $customGroup->title = $customGroup->name = 'Group' . uniqid();
 
     return $customGroup;
   }
@@ -76,8 +76,8 @@ class CRM_Civicase_Service_CaseManagementCustomGroupPostProcessorTest extends Ba
         // This is the case category value for the case category type.
         1,
         CRM_Core_DAO::VALUE_SEPARATOR .
-        implode(CRM_Core_DAO::VALUE_SEPARATOR, [1, 2, 3]) .
-        CRM_Core_DAO::VALUE_SEPARATOR,
+          implode(CRM_Core_DAO::VALUE_SEPARATOR, [1, 2, 3]) .
+          CRM_Core_DAO::VALUE_SEPARATOR,
         [1, 2, 3],
       ],
       [

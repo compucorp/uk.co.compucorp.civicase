@@ -54,7 +54,8 @@ class CRM_Civicase_Service_CaseManagementCaseTypePostProcessorTest extends BaseH
     $entityColumnValues,
     $mismatchEntityColumnValues,
     $expectedEntityColumnValues,
-    $correctedMismatchValues) {
+    $correctedMismatchValues,
+  ) {
     $customGroup = $this->createCustomGroup($entityColumnValues);
     $mismatchCustomGroup = $this->createCustomGroup($mismatchEntityColumnValues);
     $customGroupId = $customGroup[0]['id'];
@@ -105,7 +106,7 @@ class CRM_Civicase_Service_CaseManagementCaseTypePostProcessorTest extends BaseH
    */
   private function createCustomGroup($entityColumnValues) {
     $cusGroup = new CRM_Core_BAO_CustomGroup();
-    $cusGroup->title = 'Group' . uniqid();
+    $cusGroup->title = $cusGroup->name = 'Group' . uniqid();
     $cusGroup->extends = 'Case';
     $entityColValue = is_null($entityColumnValues) ? 'null' : CRM_Core_DAO::VALUE_SEPARATOR . implode(CRM_Core_DAO::VALUE_SEPARATOR, $entityColumnValues) . CRM_Core_DAO::VALUE_SEPARATOR;
     $cusGroup->extends_entity_column_value = $entityColValue;

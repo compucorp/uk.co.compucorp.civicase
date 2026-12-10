@@ -102,7 +102,7 @@ class CRM_Civicase_Form_CaseSalesOrderContributionCreateTest extends BaseHeadles
     $errors = $this->validatePercent($salesOrder['id'], 34);
 
     $this->assertArrayHasKey('percent_value', $errors);
-    $this->assertContains('Remaining Balance', $errors['percent_value']);
+    $this->assertStringContainsString('Remaining Balance', $errors['percent_value']);
   }
 
   /**
@@ -115,7 +115,7 @@ class CRM_Civicase_Form_CaseSalesOrderContributionCreateTest extends BaseHeadles
     $errors = $this->validatePercent($salesOrder['id'], 10);
 
     $this->assertArrayHasKey('percent_value', $errors);
-    $this->assertContains('invoiced in full', $errors['percent_value']);
+    $this->assertStringContainsString('invoiced in full', $errors['percent_value']);
   }
 
   /**

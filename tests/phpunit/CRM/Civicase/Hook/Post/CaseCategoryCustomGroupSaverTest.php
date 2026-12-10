@@ -76,7 +76,7 @@ class CRM_Civicase_Hook_Post_CaseCategoryCustomGroupSaverTest extends BaseHeadle
   private function getCustomGroupObject() {
     $customGroup = new CustomGroup();
     $customGroup->extends = 'Cases';
-    $customGroup->title = 'Group' . uniqid();
+    $customGroup->title = $customGroup->name = 'Group' . uniqid();
 
     return $customGroup;
   }
