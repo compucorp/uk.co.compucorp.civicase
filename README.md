@@ -1,4 +1,4 @@
-[![Build Status](https://github.com/compucorp/uk.co.compucorp.civicase/workflows/Tests/badge.svg)](https://github.com/compucorp/uk.co.compucorp.civicase/workflows/Tests/badge.svg)
+[![Tests](https://github.com/compucorp/uk.co.compucorp.civicase/actions/workflows/unit-test.yml/badge.svg)](https://github.com/compucorp/uk.co.compucorp.civicase/actions/workflows/unit-test.yml)
 
 # CiviCase ReadMe
 
@@ -127,21 +127,39 @@ Link to extension: https://github.com/civicrm/org.civicrm.casetokens
 * Case status now has a ‘Status class’ field to show cases which are incomplete, completed, or cancelled.
 
 ## Supported versions of CiviCRM
-This extension is designed and tested with a specific version of CiviCRM and may have unforeseen issues if used with different (including later) versions.
-In the extension info.xml file, see the “comments” field where we specify the version of CiviCRM the extension has been tested on.
+CiviCase needs CiviCRM 5.51 or later. The automated tests run on CiviCRM 6.4.1 with PHP 8.3.
 
 
 # Other Technical Requirements
 * [Shoreditch](https://github.com/civicrm/org.civicrm.shoreditch): version >= v0.1-alpha32, preferably the latest version.
 * [Usermenu](https://github.com/compucorp/uk.co.compucorp.usermenu).
+* Form Core (`org.civicrm.afform`), which ships with CiviCRM.
 * (Recommended) Migrate from embedded activity revisions to full system logging ([CRM-21051](https://issues.civicrm.org/jira/browse/CRM-21051))
 
 # Installation (git/cli)
 To install the extension on an existing CiviCRM site:
 
+```bash
 mkdir sites/all/modules/civicrm/ext
 cd sites/all/modules/civicrm/ext
 git clone https://github.com/civicrm/org.civicrm.shoreditch shoreditch
 git clone https://github.com/compucorp/uk.co.compucorp.usermenu usermenu
 git clone https://github.com/compucorp/uk.co.compucorp.civicase civicase
 cv en shoreditch usermenu civicase
+```
+
+# Running the tests
+Both test suites run against an installed CiviCRM site with CiviCase, Shoreditch and Usermenu enabled. The GitHub Actions workflow in `.github/workflows/unit-test.yml` builds such a site (CiviCRM 6.4.1 on the `compucorp/php-fpm.civicrm:8.3` image) and runs both suites on every pull request.
+
+PHP tests (PHPUnit 9) need an empty test database, set as `TEST_DB_DSN` (for example with `cv vars:fill`). From the extension directory:
+
+```bash
+phpunit9
+```
+
+JavaScript tests (Karma/Jasmine in headless Chrome) use `cv` to find CiviCRM core and Shoreditch. From the extension directory, with Node from `.nvmrc` and Chrome available (set `CHROME_BIN` if Chrome is not on the default path):
+
+```bash
+npm ci
+npx gulp test
+```
