@@ -7,7 +7,7 @@ jobs:
 
     runs-on: ubuntu-latest
     container:
-      image: compucorp/php-fpm.civicrm:8.1
+      image: compucorp/php-fpm.civicrm:8.3
       options: --user root
 
     env:
@@ -28,11 +28,6 @@ jobs:
 
       - name: Config amp
         run: amp config:set --mysql_dsn=mysql://root:root@mysql:3306
-
-      - name: Downgrade buildkit Composer for CiviCRM compatibility
-        run: |
-          curl -sS https://getcomposer.org/download/2.2.24/composer.phar -o /opt/buildkit/bin/composer
-          chmod +x /opt/buildkit/bin/composer
 
       - name: Build Drupal site
         run: /opt/buildkit/bin/civibuild create drupal-clean --civi-ver 6.4.1 --cms-ver 7.100 --web-root $GITHUB_WORKSPACE/site
@@ -74,18 +69,15 @@ jobs:
           mv "$TMP_FILE" "$FILE_PATH"
           echo "File modified successfully."
 
-      # The php-fpm.civicrm image has neither nvm nor Chrome, both of which
-      # the karma suite needs: Node comes from .nvmrc, Chrome from Google's
-      # stable .deb (apt pulls in its shared-library dependencies).
-      # The image is Debian 11, whose bullseye-security pool now 404s on the
-      # versions its index lists, so that suite is dropped before installing.
+      # The php-fpm.civicrm image has no Chrome, and its Node is not the
+      # version the karma suite pins: Node comes from .nvmrc, Chrome from
+      # Google's stable .deb (apt pulls in its shared-library dependencies).
       - uses: actions/setup-node@v4
         with:
           node-version-file: ${{ env.CIVICRM_EXTENSIONS_DIR }}/uk.co.compucorp.civicase/.nvmrc
 
       - name: Install Chrome for the JS unit tests
         run: |
-          sed -i '/bullseye-security/d' /etc/apt/sources.list
           apt-get update -qq
           curl -sSL -o /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
           apt-get install -y -qq /tmp/chrome.deb

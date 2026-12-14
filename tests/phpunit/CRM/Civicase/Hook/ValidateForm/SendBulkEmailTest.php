@@ -325,11 +325,9 @@ class CRM_Civicase_Hook_SendBulkEmailTest extends BaseHeadlessTest {
     $fields = $files = $errors = [];
 
     $this->form->_contactIds = [];
-    $this->form->_toContactEmails = [];
     $this->form->_contactDetails = [];
     foreach ($contacts as $contact) {
       $this->form->_contactIds[] = $contact['id'];
-      $this->form->_toContactEmails[] = $contact['email'];
       $this->form->_contactDetails[$contact['id']] = [
         'email' => $contact['email'],
         'contact_id' => $contact['id'],
