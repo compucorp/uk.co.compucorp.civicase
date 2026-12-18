@@ -149,10 +149,9 @@ class CRM_Civicase_Helper_NewCaseWebform {
         return [];
       }
 
-      // A webform can have only one webform_civicrm handler.
       foreach ($webform->getHandlers('webform_civicrm') as $handler) {
         if (!$handler->isEnabled()) {
-          return [];
+          continue;
         }
 
         $data = $handler->getConfiguration()['settings']['data'] ?? [];
