@@ -44,7 +44,8 @@ class CRM_Civicase_Helper_NewCaseWebform {
    *   client ID.
    */
   public static function getClientIdFromWebformUrl($webformUrl) {
-    $path = explode('/', $webformUrl);
+    $urlPath = trim((string) parse_url((string) $webformUrl, PHP_URL_PATH), '/');
+    $path = explode('/', $urlPath);
     $webformId = array_pop($path);
 
     if (!$webformId) {
@@ -57,15 +58,21 @@ class CRM_Civicase_Helper_NewCaseWebform {
   /**
    * Returns the contact id of the client for given webform id.
    *
-   * @param int $webform_id
+   * On Drupal 7 the webform id is the node id. On Drupal 8 and later it is
+   * the machine name of the Webform config entity (/form/<machine_name>).
+   * When the webform cannot be found, or it has no CiviCRM case client, 0 is
+   * returned so callers fall back to the default "cid" parameter.
+   *
+   * @param int|string $webform_id
    *   Webform id.
    *
    * @return int
    *   Contact id.
    */
   public static function getCaseWebformClientId($webform_id) {
-    $node = node_load($webform_id);
-    $data = $node->webform_civicrm['data'];
+    $data = CRM_Core_Config::singleton()->userFramework === 'Drupal'
+      ? self::getDrupal7WebformCivicrmData($webform_id)
+      : self::getDrupal8WebformCivicrmData($webform_id);
     $client = 0;
 
     if (isset($data['case'][1]['case'][1]['client_id'])) {
@@ -74,6 +81,62 @@ class CRM_Civicase_Helper_NewCaseWebform {
     }
 
     return $client;
+  }
+
+  /**
+   * Returns the webform_civicrm data of a Drupal 7 webform node.
+   *
+   * @param int $nodeId
+   *   Webform node id.
+   *
+   * @return array
+   *   Webform CiviCRM data.
+   */
+  private static function getDrupal7WebformCivicrmData($nodeId) {
+    if (!function_exists('node_load')) {
+      return [];
+    }
+
+    $node = node_load($nodeId);
+
+    return $node->webform_civicrm['data'] ?? [];
+  }
+
+  /**
+   * Returns the webform_civicrm data of a Drupal 8+ Webform entity.
+   *
+   * @param string $webformId
+   *   Webform machine name.
+   *
+   * @return array
+   *   Webform CiviCRM data.
+   */
+  private static function getDrupal8WebformCivicrmData($webformId) {
+    if (!class_exists('\Drupal') || !\Drupal::hasContainer()
+      || !\Drupal::moduleHandler()->moduleExists('webform')) {
+      return [];
+    }
+
+    try {
+      $webform = \Drupal::entityTypeManager()->getStorage('webform')->load($webformId);
+      if (!$webform) {
+        return [];
+      }
+
+      foreach ($webform->getHandlers('webform_civicrm') as $handler) {
+        $data = $handler->getConfiguration()['settings']['data'] ?? [];
+
+        return is_array($data) ? $data : [];
+      }
+    }
+    catch (\Throwable $e) {
+      Civi::log()->warning('Could not read the CiviCRM settings of webform {id}: {message}', [
+        'id' => $webformId,
+        'message' => $e->getMessage(),
+      ]);
+    }
+
+    return [];
   }
 
 }
