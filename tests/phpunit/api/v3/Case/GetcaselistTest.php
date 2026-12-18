@@ -96,6 +96,7 @@ class api_v3_Case_GetcaselistTest extends BaseHeadlessTest { // phpcs:ignore
     $optionGroupId = $this->createFieldOptions($options);
     $customFieldParams = [
       'html_type' => 'Select',
+      'serialize' => 1,
       'option_group_id' => $optionGroupId,
     ];
     $customField = CustomFieldFabricator::fabricate($customFieldParams);
