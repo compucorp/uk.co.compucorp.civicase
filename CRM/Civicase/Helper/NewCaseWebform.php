@@ -58,8 +58,6 @@ class CRM_Civicase_Helper_NewCaseWebform {
   /**
    * Returns the contact id of the client for given webform id.
    *
-   * On Drupal 7 the webform id is the node id. On Drupal 8 and later it is
-   * the machine name of the Webform config entity (/form/<machine_name>).
    * When the webform cannot be found, or it has no CiviCRM case client, 0 is
    * returned so callers fall back to the default "cid" parameter.
    *
@@ -70,9 +68,7 @@ class CRM_Civicase_Helper_NewCaseWebform {
    *   Contact id.
    */
   public static function getCaseWebformClientId($webform_id) {
-    $data = CRM_Core_Config::singleton()->userFramework === 'Drupal'
-      ? self::getDrupal7WebformCivicrmData($webform_id)
-      : self::getDrupal8WebformCivicrmData($webform_id);
+    $data = self::getWebformCivicrmData($webform_id);
     $client = 0;
 
     if (isset($data['case'][1]['case'][1]['client_id'])) {
@@ -84,7 +80,34 @@ class CRM_Civicase_Helper_NewCaseWebform {
   }
 
   /**
-   * Returns the webform_civicrm data of a Drupal 7 webform node.
+   * Returns the webform_civicrm data of a webform on the current CMS.
+   *
+   * On Drupal 7 and Backdrop the webform is a node and its id is the node id.
+   * On Drupal 8 and later it is a Webform config entity and its id is the
+   * machine name (/form/<machine_name>). Other CMSs have no Drupal webforms.
+   *
+   * @param int|string $webformId
+   *   Webform id.
+   *
+   * @return array
+   *   Webform CiviCRM data, or an empty array if there is none.
+   */
+  private static function getWebformCivicrmData($webformId) {
+    switch (CRM_Core_Config::singleton()->userFramework) {
+      case 'Drupal':
+      case 'Backdrop':
+        return self::getNodeWebformCivicrmData($webformId);
+
+      case 'Drupal8':
+        return self::getWebformEntityCivicrmData($webformId);
+
+      default:
+        return [];
+    }
+  }
+
+  /**
+   * Returns the webform_civicrm data of a Drupal 7 or Backdrop webform node.
    *
    * @param int $nodeId
    *   Webform node id.
@@ -92,7 +115,7 @@ class CRM_Civicase_Helper_NewCaseWebform {
    * @return array
    *   Webform CiviCRM data.
    */
-  private static function getDrupal7WebformCivicrmData($nodeId) {
+  private static function getNodeWebformCivicrmData($nodeId) {
     if (!function_exists('node_load')) {
       return [];
     }
@@ -111,7 +134,7 @@ class CRM_Civicase_Helper_NewCaseWebform {
    * @return array
    *   Webform CiviCRM data.
    */
-  private static function getDrupal8WebformCivicrmData($webformId) {
+  private static function getWebformEntityCivicrmData($webformId) {
     if (!class_exists('\Drupal') || !\Drupal::hasContainer()
       || !\Drupal::moduleHandler()->moduleExists('webform')) {
       return [];

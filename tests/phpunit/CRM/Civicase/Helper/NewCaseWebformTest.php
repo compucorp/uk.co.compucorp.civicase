@@ -13,8 +13,8 @@ class CRM_Civicase_Helper_NewCaseWebformTest extends BaseHeadlessTest {
   /**
    * Test that an unknown webform gives no client instead of a fatal error.
    *
-   * The tests do not run on Drupal 7, so this covers the Drupal 8+ path,
-   * where node_load() does not exist.
+   * The tests run on a CMS without node_load(), like Drupal 8+, so this
+   * checks the webform lookup does not call it there.
    */
   public function testGetCaseWebformClientIdReturnsZeroForUnknownWebform() {
     $this->assertEquals(0, NewCaseWebform::getCaseWebformClientId('unknown_webform'));
