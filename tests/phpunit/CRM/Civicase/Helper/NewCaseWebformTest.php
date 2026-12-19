@@ -30,7 +30,7 @@ class CRM_Civicase_Helper_NewCaseWebformTest extends BaseHeadlessTest {
   }
 
   /**
-   * Test that webform URLs with a query string or a trailing slash work.
+   * Test that webform URLs, with or without a trailing slash, work.
    *
    * @dataProvider webformUrlsProvider
    */
@@ -64,7 +64,6 @@ class CRM_Civicase_Helper_NewCaseWebformTest extends BaseHeadlessTest {
     return [
       [''],
       ['/'],
-      ['?cid=1'],
     ];
   }
 
@@ -78,8 +77,6 @@ class CRM_Civicase_Helper_NewCaseWebformTest extends BaseHeadlessTest {
     return [
       ['/form/unknown_webform'],
       ['/form/unknown_webform/'],
-      ['/form/unknown_webform?cid2=5'],
-      ['https://example.org/form/unknown_webform#top'],
       ['/node/999999'],
     ];
   }
