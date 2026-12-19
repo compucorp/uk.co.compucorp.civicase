@@ -45,6 +45,9 @@ class CRM_Civicase_Helper_NewCaseWebform {
    */
   public static function getClientIdFromWebformUrl($webformUrl) {
     $urlPath = trim((string) parse_url((string) $webformUrl, PHP_URL_PATH), '/');
+    if (CRM_Core_Config::singleton()->userFramework === 'Drupal8') {
+      $urlPath = self::getDrupal8WebformPath($urlPath);
+    }
     $path = explode('/', $urlPath);
     $webformId = array_pop($path);
 
@@ -53,6 +56,32 @@ class CRM_Civicase_Helper_NewCaseWebform {
     }
 
     return self::getCaseWebformClientId($webformId);
+  }
+
+  /**
+   * Returns the internal path of a Drupal 8+ webform page URL path.
+   *
+   * Webform pages are served under a path alias, which by default is
+   * /form/<machine-name> with underscores turned into hyphens, so the last
+   * part of the alias is not the webform id. The internal path is
+   * /webform/<machine_name>.
+   *
+   * @param string $urlPath
+   *   URL path, without leading or trailing slashes.
+   *
+   * @return string
+   *   Internal path without leading or trailing slashes, or the given path
+   *   when it is not an alias.
+   */
+  private static function getDrupal8WebformPath($urlPath) {
+    if ($urlPath === '' || !class_exists('\Drupal') || !\Drupal::hasContainer()
+      || !\Drupal::hasService('path_alias.manager')) {
+      return $urlPath;
+    }
+
+    $internalPath = \Drupal::service('path_alias.manager')->getPathByAlias('/' . $urlPath);
+
+    return trim($internalPath, '/');
   }
 
   /**
