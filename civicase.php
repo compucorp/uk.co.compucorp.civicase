@@ -622,6 +622,7 @@ function civicase_civicrm_selectWhereClause($entity, &$clauses, $userId = NULL) 
   $hooks = [
     new CRM_Civicase_Hook_SelectWhereClause_RestrictCaseQueryByCaseCategoryPermissions(),
     new CRM_Civicase_Hook_SelectWhereClause_LimitCaseQueryToAccessibleCaseCategories(),
+    new CRM_Civicase_Hook_SelectWhereClause_RestrictCaseActivityQueryByCaseAccess(),
   ];
 
   foreach ($hooks as $hook) {
