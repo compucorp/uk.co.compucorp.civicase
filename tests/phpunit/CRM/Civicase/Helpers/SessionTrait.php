@@ -44,12 +44,14 @@ trait CRM_Civicase_Helpers_SessionTrait {
   }
 
   /**
-   * Clears the case category access cached for each contact.
+   * Clears the permission checks cached for each contact.
    */
   private function clearCachedCaseCategoryAccess() {
     unset(Civi::$statics[CRM_Civicase_Hook_SelectWhereClause_RestrictCaseQueryByCaseCategoryPermissions::class]);
     unset(Civi::$statics[CRM_Civicase_Event_Listener_CaseCategoryApiAuthorization::class]);
     unset(Civi::$statics[CRM_Civicase_Event_Listener_RepeatableCaseCustomDataCaseCategoryAccess::class]);
+    // Core caches the activity types each user may see.
+    unset(Civi::$statics[CRM_Activity_BAO_Activity::class]['permitted_activity_types']);
   }
 
 }
