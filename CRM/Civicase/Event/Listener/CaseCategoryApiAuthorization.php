@@ -292,7 +292,7 @@ class CRM_Civicase_Event_Listener_CaseCategoryApiAuthorization {
    * @return bool
    *   TRUE when the contact can access at least one case category.
    */
-  private static function hasCaseCategoryAccess(int $contactId): bool {
+  public static function hasCaseCategoryAccess(int $contactId): bool {
     if (isset(Civi::$statics[__CLASS__][$contactId])) {
       return Civi::$statics[__CLASS__][$contactId];
     }
