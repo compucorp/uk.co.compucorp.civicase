@@ -111,6 +111,7 @@ Use these prefixes in every review comment:
 ## 8. CiviCRM-Specific (WARNING unless noted, extensions/modules/sites only)
 
 - APIv4 used -- not raw SQL or APIv3 without justification
+- APIv3 `get` calls that can return more than one record must set `'options' => ['limit' => 0]`, or a limit chosen on purpose. Without it, APIv3 returns only the first 25 records and gives no error
 - User-facing strings wrapped in `ts()` for i18n
 - Extension metadata files updated if needed (`.info.xml`, `composer.json`)
 - **BLOCKER**: No new entries added to PHPStan baseline -- fix the code instead
@@ -141,8 +142,10 @@ Use these prefixes in every review comment:
 
 Applies only in repos with an `updates/*.php` update hook directory (the compuclient profile). Skip this section everywhere else.
 
-- **BLOCKER**: A new `updates/NNNN.php` file must be numbered exactly for the *next planned release of the branch the PR targets* — `7` + major + zero-padded 2-digit minor (release `7.x-7.2` → `7702`; release `7.x-4.13` → `7413`). The next release is the highest *bare* release tag of that line (`git tag -l | grep -E '^7\.x-<major>\.[0-9]+$' | sort -V | tail -1`, ignoring `-alpha`/`-beta`/`-rc`/`-patch`/`-test`/`automation/*` tags) with its minor incremented by 1. Flag any hook numbered beyond that.
-- **BLOCKER**: If the next release's hook file already exists, new update code must be added to it — not to a new, higher-numbered file.
+- **BLOCKER**: A new `updates/NNNN.php` file must be numbered one above the highest hook already released on the line the PR targets: the highest `updates/` file in any tag of that line (betas and patches included) or in an RC branch that has been cut, other than the PR's own base. For a PR into a patch RC, the RC branches of later releases do not count. A hook copied unchanged from a release or RC keeps its number. The number does not match the release number (`7.x-7.4` shipped hooks up to `7709`). The `check-update-hooks` CI job checks this; do not work the number out from the release name.
+- **BLOCKER**: If the branch already has an unreleased hook file, new update code must be added to it — not to a new, higher-numbered file.
+- **BLOCKER**: Code must not be added to a hook that is already in a tag. Sites that ran it will not run it again.
+- **BLOCKER**: A hook added in a patch release must also go to the main branch (and the RC of any later release) with the same number and content, and code there that the patch does not have must move to a number above it. Otherwise sites on the patch skip that code when they upgrade.
 - Each line (`7.x-7.x`, `7.x-4.x`) has its own hook sequence; a 4.x PR must never introduce a `77xx` hook or vice versa.
 - Function name must match the filename (`updates/7702.php` → `compuclient_update_7702()`).
 
