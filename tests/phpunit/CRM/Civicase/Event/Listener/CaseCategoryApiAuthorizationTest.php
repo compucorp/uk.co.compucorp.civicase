@@ -6,6 +6,7 @@ use CRM_Civicase_Test_Fabricator_Contact as ContactFabricator;
 use CRM_Civicase_Test_Fabricator_Relationship as RelationshipFabricator;
 use CRM_Civicase_Test_Fabricator_RelationshipType as RelationshipTypeFabricator;
 use Civi\API\Exception\UnauthorizedException;
+use Civi\Api4\Activity;
 use Civi\Api4\CaseActivity;
 use Civi\Api4\CaseContact;
 use Civi\Api4\CiviCase;
@@ -71,6 +72,22 @@ class CRM_Civicase_Event_Listener_CaseCategoryApiAuthorizationTest extends BaseH
   private static $cases = [];
 
   /**
+   * Fabricated activity ids filed on each case, keyed by case name.
+   *
+   * @var int[]
+   */
+  private static $activityIds = [];
+
+  /**
+   * Fabricated CiviCase type activity ids, keyed by case name.
+   *
+   * The "no_case" activity is not filed on a case.
+   *
+   * @var int[]
+   */
+  private static $caseTypeActivityIds = [];
+
+  /**
    * Whether this class created the "award" case category.
    *
    * @var bool
@@ -133,12 +150,35 @@ class CRM_Civicase_Event_Listener_CaseCategoryApiAuthorizationTest extends BaseH
         'case_id' => static::$cases[$caseName]['id'],
       ]);
     }
+
+    foreach (static::$cases as $caseName => $case) {
+      static::$activityIds[$caseName] = (int) civicrm_api3('Activity', 'create', [
+        'activity_type_id' => 'Meeting',
+        'subject' => 'Case category API4 ' . $caseName,
+        'source_contact_id' => static::$client['id'],
+        'target_contact_id' => static::$client['id'],
+        'case_id' => $case['id'],
+      ])['id'];
+    }
+
+    foreach (array_merge(static::$cases, ['no_case' => NULL]) as $caseName => $case) {
+      static::$caseTypeActivityIds[$caseName] = (int) civicrm_api3('Activity', 'create', [
+        'activity_type_id' => 'Open Case',
+        'subject' => 'Case category API4 case type ' . $caseName,
+        'source_contact_id' => static::$client['id'],
+        'target_contact_id' => static::$client['id'],
+      ] + ($case ? ['case_id' => $case['id']] : []))['id'];
+    }
   }
 
   /**
    * Cleans the cases, case types and relationship type created.
    */
   public static function tearDownAfterClass(): void {
+    foreach (array_merge(static::$activityIds, static::$caseTypeActivityIds) as $activityId) {
+      civicrm_api3('Activity', 'delete', ['id' => $activityId]);
+    }
+
     foreach (static::$cases as $case) {
       civicrm_api3('Case', 'delete', ['id' => $case['id']]);
     }
@@ -288,6 +328,10 @@ class CRM_Civicase_Event_Listener_CaseCategoryApiAuthorizationTest extends BaseH
         'case_id' => $myAwardId,
         'contact_id' => static::$caseManager['id'],
       ]),
+      'CaseActivity.create' => CaseActivity::create(TRUE)->setValues([
+        'case_id' => $myAwardId,
+        'activity_id' => static::$activityIds['other_award'],
+      ]),
       'CaseActivity.get' => CaseActivity::get(TRUE),
     ];
 
@@ -423,6 +467,207 @@ class CRM_Civicase_Event_Listener_CaseCategoryApiAuthorizationTest extends BaseH
     ];
 
     $this->assertEquals([], $this->getAllowedRequests($requests));
+  }
+
+  /**
+   * Case activity queries return only the links of accessible cases.
+   *
+   * Users with the generic case permissions keep core's unlimited reads.
+   */
+  public function testCaseActivityQueriesReturnOnlyLinksOfAccessibleCases() {
+    $this->setPermissions(self::MY_AWARD_PERMISSIONS);
+    $restrictedCaseIds = $this->getApi4CaseActivityCaseIds();
+
+    $this->resetPermissions();
+    $allCaseIds = $this->getApi4CaseActivityCaseIds();
+
+    $this->assertEquals($this->getCaseIds(['my_award']), $restrictedCaseIds);
+    $this->assertEquals($this->getCaseIds(self::ALL_CASES), $allCaseIds);
+  }
+
+  /**
+   * Activity queries read the fields of the case the activity is filed on.
+   */
+  public function testActivityQueriesReadCaseFieldsOfAccessibleCases() {
+    $this->setPermissions(self::MY_AWARD_PERMISSIONS);
+
+    $activities = Activity::get(TRUE)
+      ->addSelect('id', 'case_id', 'case_id.case_type_id')
+      ->addWhere('id', 'IN', array_values(static::$activityIds))
+      ->execute()
+      ->getArrayCopy();
+
+    $expectedRow = [
+      'id' => static::$activityIds['my_award'],
+      'case_id' => (int) static::$cases['my_award']['id'],
+      'case_id.case_type_id' => (int) static::$caseTypes['award']['id'],
+    ];
+    $this->assertEquals(
+      [$expectedRow],
+      array_map(fn($row) => array_map('intval', $row), $activities)
+    );
+  }
+
+  /**
+   * The Activity to Case join SearchKit builds returns accessible cases.
+   */
+  public function testActivityCaseJoinThroughCaseActivityReturnsAccessibleCases() {
+    $this->setPermissions(self::MY_AWARD_PERMISSIONS);
+    $restrictedRows = $this->getActivityCaseJoinRows();
+
+    $this->resetPermissions();
+    $allRows = $this->getActivityCaseJoinRows();
+
+    $this->assertEquals(
+      [static::$activityIds['my_award'] => (int) static::$cases['my_award']['id']],
+      $restrictedRows
+    );
+    $this->assertCount(count(self::ALL_CASES), $allRows);
+  }
+
+  /**
+   * Case joins linked to another bare activity field are dropped.
+   *
+   * Core would skip the case ACL of such a join.
+   */
+  public function testActivityCaseJoinsLinkedToOtherActivityFieldsAreDropped() {
+    $this->setPermissions(self::MY_AWARD_PERMISSIONS);
+    $badLink = ['activity_type_id', '=', 'leak.activity_id'];
+
+    $activities = Activity::get(TRUE)
+      ->addSelect('id', 'leak.id')
+      ->addJoin('Case AS leak', 'LEFT', 'CaseActivity', $badLink)
+      ->addWhere('id', 'IN', array_values(static::$activityIds))
+      ->execute()
+      ->getArrayCopy();
+
+    $this->assertEquals(
+      [['id' => static::$activityIds['my_award']]],
+      array_map(fn($row) => array_map('intval', $row), $activities)
+    );
+  }
+
+  /**
+   * CiviCase type activities show for the cases the user can access.
+   *
+   * Core only shows these types to users with the generic case permissions.
+   */
+  public function testCaseTypeActivitiesShowOnlyOnAccessibleCases() {
+    $this->setPermissions(self::MY_AWARD_PERMISSIONS);
+    $restrictedIds = $this->getApi4ActivityIds(static::$caseTypeActivityIds);
+
+    $this->resetPermissions();
+    $allIds = $this->getApi4ActivityIds(static::$caseTypeActivityIds);
+
+    $this->assertEquals([static::$caseTypeActivityIds['my_award']], $restrictedIds);
+    $this->assertEquals($this->sortedIds(static::$caseTypeActivityIds), $allIds);
+  }
+
+  /**
+   * The Activity to Case join returns CiviCase type activities too.
+   */
+  public function testActivityCaseJoinReturnsCaseTypeActivitiesOfAccessibleCases() {
+    $this->setPermissions(self::MY_AWARD_PERMISSIONS);
+
+    $this->assertEquals(
+      [static::$caseTypeActivityIds['my_award'] => (int) static::$cases['my_award']['id']],
+      $this->getActivityCaseJoinRows(static::$caseTypeActivityIds)
+    );
+  }
+
+  /**
+   * CiviCase type activities stay hidden from users without case access.
+   */
+  public function testCaseTypeActivitiesStayHiddenWithoutCaseAccess() {
+    $this->setPermissions(['access CiviCRM', 'view all contacts']);
+
+    $this->assertEquals([], $this->getApi4ActivityIds(static::$caseTypeActivityIds));
+  }
+
+  /**
+   * Returns the cases joined to the fabricated activities, as in the report.
+   *
+   * @param int[]|null $activityIds
+   *   Activity ids to read. Defaults to the Meeting activities.
+   *
+   * @return int[]
+   *   Joined case ids, keyed by activity id.
+   */
+  private function getActivityCaseJoinRows(?array $activityIds = NULL) {
+    $activityIds = $activityIds ?? static::$activityIds;
+    $alias = 'Activity_CaseActivity_Case_01';
+    $rows = Activity::get(TRUE)
+      ->addSelect('id', "$alias.id")
+      ->addJoin(
+        "Case AS $alias",
+        'INNER',
+        'CaseActivity',
+        ['id', '=', "$alias.activity_id"],
+        ["$alias.is_deleted", '=', FALSE]
+      )
+      ->addWhere('id', 'IN', array_values($activityIds))
+      ->execute();
+
+    $caseIds = [];
+    foreach ($rows as $row) {
+      $caseIds[(int) $row['id']] = (int) $row["$alias.id"];
+    }
+    ksort($caseIds);
+
+    return $caseIds;
+  }
+
+  /**
+   * Returns the activity ids API4 shows out of the given ones.
+   *
+   * @param int[] $activityIds
+   *   Activity ids to read.
+   *
+   * @return int[]
+   *   Sorted activity ids.
+   */
+  private function getApi4ActivityIds(array $activityIds) {
+    $ids = Activity::get(TRUE)
+      ->addSelect('id')
+      ->addWhere('id', 'IN', array_values($activityIds))
+      ->execute()
+      ->column('id');
+
+    return $this->sortedIds($ids);
+  }
+
+  /**
+   * Returns the ids as sorted integers.
+   *
+   * @param array $ids
+   *   Ids.
+   *
+   * @return int[]
+   *   Sorted ids.
+   */
+  private function sortedIds(array $ids) {
+    $ids = array_map('intval', array_values($ids));
+    sort($ids);
+
+    return $ids;
+  }
+
+  /**
+   * Returns the cases of the CaseActivity links the current user reads.
+   *
+   * @return int[]
+   *   Sorted case ids.
+   */
+  private function getApi4CaseActivityCaseIds() {
+    $ids = CaseActivity::get(TRUE)
+      ->addSelect('case_id')
+      ->addWhere('activity_id', 'IN', array_values(static::$activityIds))
+      ->execute()
+      ->column('case_id');
+    $ids = array_map('intval', $ids);
+    sort($ids);
+
+    return $ids;
   }
 
   /**
