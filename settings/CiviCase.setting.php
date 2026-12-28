@@ -180,6 +180,21 @@ $setting = [
       'data-help-text' => E::ts('When this setting is enabled users will only be able to add existing contacts who are either the case clients or people currently involved with the case as recipients of new emails.'),
     ],
   ],
+  'quotations_notes' => [
+    'group_name' => 'Contribute Preferences',
+    'group' => 'contribute',
+    'name' => 'quotations_notes',
+    'type' => 'String',
+    'default' => '',
+    'html_type' => 'wysiwyg',
+    'html_attributes' => ['rows' => 2, 'cols' => 40],
+    'title' => E::ts('Terms/Notes for Quotations'),
+    'is_domain' => 1,
+    'is_contact' => 0,
+    'description' => E::ts('Enter note or message to be displayed on quotations'),
+    'help_text' => E::ts('Notes will be displayed on the Quotation PDF.'),
+    'settings_pages' => ['contribute' => ['section' => 'invoice', 'weight' => 90]],
+  ],
 ];
 
 $caseSetting = new CRM_Civicase_Service_CaseCategorySetting();
