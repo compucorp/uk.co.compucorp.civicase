@@ -30,9 +30,66 @@
     overflow-x: auto;
   }
 
+  // Some themes turn on automatic hyphens, which split words.
+  th,
+  td {
+    hyphens: manual;
+  }
+
   td {
     min-width: 6em;
-    overflow-wrap: anywhere;
+  }
+
+  // A value is as wide as its text up to the maximum width, where it wraps
+  // between words; only a longer single word (e.g. a web address) breaks. This
+  // is set on the value because a cell shrinks to its longest word in a table
+  // that is wider than the tab, which makes long texts very tall.
+  td:not(.crm-search-col-type-buttons) > span {
+    display: inline-block;
+    max-width: 12em;
+    min-width: 100%;
+    overflow-wrap: break-word;
+    width: max-content;
+  }
+
+  // Formatted (rich text) values: content that cannot wrap, such as a table,
+  // scrolls inside its cell instead of covering the next column.
+  .crm-search-col-type-html > span {
+    overflow-x: auto;
+  }
+
+  .crm-search-col-type-html img {
+    height: auto;
+    max-width: 100%;
+  }
+
+  // The rows of such a table are not records: no record background or number.
+  .crm-search-col-type-html tr {
+    background-color: transparent;
+    counter-increment: none;
+
+    &::before {
+      display: none;
+    }
+  }
+
+  // The Edit/Delete column stays at the right edge while a wide table scrolls
+  // sideways. It covers the columns behind it, so it takes the row's colour.
+  // Read-only users have no buttons, so their column scrolls with the rest.
+  // The column's header has no class of its own: it is the last one and, unlike
+  // the last header of a table inside a rich text value, right-aligned.
+  &:not(.civicase__case-custom-data-tab--read-only) {
+    thead .text-right:last-child,
+    .crm-search-col-type-buttons {
+      box-shadow: -1px 0 0 #e8eef0;
+      position: sticky;
+      right: 0;
+      z-index: 1;
+    }
+
+    .crm-search-col-type-buttons {
+      background-color: inherit;
+    }
   }
 
   // Numbered rows, matching the "Tab with Table" wireframe. SearchKit has no
@@ -44,7 +101,10 @@
     counter-reset: civicase-custom-data-row;
   }
 
+  // The white background is for the Edit/Delete column (above) to take; rows
+  // striped by the theme keep their own colour.
   tbody tr {
+    background-color: #fff;
     counter-increment: civicase-custom-data-row;
   }
 
