@@ -230,6 +230,74 @@ class CRM_Civicase_Service_RepeatableCaseCustomGroupAfformsTest extends BaseHead
   }
 
   /**
+   * A rich text column shows formatted text, not HTML tags.
+   *
+   * SearchKit can neither sort nor inline-edit this type of column.
+   */
+  public function testRichTextColumnShowsFormattedText() {
+    $method = new ReflectionMethod(Service::class, 'searchColumnForField');
+    $method->setAccessible(TRUE);
+    $field = [
+      'name' => 'summary',
+      'label' => 'Summary',
+      'data_type' => 'Memo',
+      'html_type' => 'RichTextEditor',
+    ];
+
+    $this->assertEquals([
+      'type' => 'html',
+      'key' => 'summary',
+      'label' => 'Summary',
+      'sortable' => FALSE,
+      'editable' => FALSE,
+    ], $method->invoke(new Service(), $field));
+  }
+
+  /**
+   * Plain text columns keep showing their value as it is.
+   *
+   * Tags typed into a plain text field are part of its text.
+   *
+   * @param string $dataType
+   *   The field's data type.
+   * @param string $htmlType
+   *   The field's input type.
+   *
+   * @dataProvider plainTextFieldProvider
+   */
+  public function testPlainTextColumnIsEditableField(string $dataType, string $htmlType) {
+    $method = new ReflectionMethod(Service::class, 'searchColumnForField');
+    $method->setAccessible(TRUE);
+    $field = [
+      'name' => 'notes',
+      'label' => 'Notes',
+      'data_type' => $dataType,
+      'html_type' => $htmlType,
+    ];
+
+    $this->assertEquals([
+      'type' => 'field',
+      'key' => 'notes',
+      'label' => 'Notes',
+      'sortable' => TRUE,
+      'editable' => TRUE,
+    ], $method->invoke(new Service(), $field));
+  }
+
+  /**
+   * Fields that hold plain text.
+   *
+   * @return array
+   *   Data type and input type of each field.
+   */
+  public function plainTextFieldProvider(): array {
+    return [
+      'text' => ['String', 'Text'],
+      'note' => ['Memo', 'TextArea'],
+    ];
+  }
+
+  /**
    * Files are joined on the record's Case id, once per File field.
    *
    * The Case itself is not joined, as users with only a case category

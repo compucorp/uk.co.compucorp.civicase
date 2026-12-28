@@ -292,7 +292,7 @@ class CRM_Civicase_Service_RepeatableCaseCustomGroupAfforms {
   }
 
   /**
-   * Builds an inline-editable display column for a custom field.
+   * Builds the display column for a custom field, inline-editable if possible.
    *
    * @param array $field
    *   Custom field record.
@@ -301,6 +301,20 @@ class CRM_Civicase_Service_RepeatableCaseCustomGroupAfforms {
    *   SearchDisplay column definition.
    */
   protected function searchColumnForField(array $field): array {
+    if ($this->fieldIsRichText($field)) {
+      // An "html" column shows the formatted text, which SearchKit purifies;
+      // a "field" column would show its HTML tags. SearchKit can neither sort
+      // nor inline-edit "html" columns: the text is changed via the row Edit
+      // form, which has the rich text editor.
+      return [
+        'type' => 'html',
+        'key' => $this->fieldDisplayKey($field),
+        'label' => $field['label'],
+        'sortable' => FALSE,
+        'editable' => FALSE,
+      ];
+    }
+
     $column = [
       'type' => 'field',
       'key' => $this->fieldDisplayKey($field),
@@ -365,6 +379,19 @@ class CRM_Civicase_Service_RepeatableCaseCustomGroupAfforms {
       return TRUE;
     }
     return in_array($field['data_type'] ?? '', ['Boolean', 'Country', 'StateProvince'], TRUE);
+  }
+
+  /**
+   * Whether a field holds text formatted with the rich text editor.
+   *
+   * @param array $field
+   *   Custom field record.
+   *
+   * @return bool
+   *   TRUE for rich text fields, whose value is HTML.
+   */
+  protected function fieldIsRichText(array $field): bool {
+    return ($field['html_type'] ?? '') === 'RichTextEditor';
   }
 
   /**
