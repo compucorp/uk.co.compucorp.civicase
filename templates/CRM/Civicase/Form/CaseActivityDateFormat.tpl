@@ -7,6 +7,6 @@
 
 {literal}
   <script>
-    CRM.$('.crm-date-form-block-dateformatTime').last().after(CRM.$('.crm-date-form-block-_qf_civiCaseActivityDateformat'))
+    CRM.$('.crm-setting-section-display tr[class*="crm-setting-form-block-"]').last().after(CRM.$('.crm-date-form-block-_qf_civiCaseActivityDateformat'))
   </script>
 {/literal}
