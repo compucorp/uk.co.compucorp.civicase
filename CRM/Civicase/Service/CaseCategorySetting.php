@@ -24,6 +24,12 @@ class CRM_Civicase_Service_CaseCategorySetting {
       $caseCategorySettings = array_merge($caseCategorySettings, $this->getCaseWebformSetting($caseCategoryName));
     }
 
+    // Keep each category together, below the other case settings.
+    $weight = 200;
+    foreach ($caseCategorySettings as &$setting) {
+      $setting['settings_pages'] = ['case' => ['weight' => $weight++]];
+    }
+
     return $caseCategorySettings;
   }
 

@@ -30,6 +30,7 @@ $setting = [
     'is_contact' => 0,
     'description' => E::ts('This will allow cases to be locked for certain contacts.'),
     'help_text' => '',
+    'settings_pages' => ['case' => ['weight' => 100]],
   ],
   'civicaseShowComingSoonCaseSummaryBlock' => [
     'group_name' => 'CiviCRM Preferences',
@@ -44,6 +45,7 @@ $setting = [
     'is_domain' => 1,
     'is_contact' => 0,
     'description' => E::ts('This configuration controls the visibility of the coming soon section on the case summary screen which has Next Milestone, Next Activity and the Case Calendar.'),
+    'settings_pages' => ['case' => ['weight' => 110]],
   ],
   'civicaseAllowLinkedCasesTab' => [
     'group_name' => 'CiviCRM Preferences',
@@ -59,6 +61,7 @@ $setting = [
     'is_contact' => 0,
     'description' => E::ts('This will allow linked cases to be viewed on a separate tab.'),
     'help_text' => '',
+    'settings_pages' => ['case' => ['weight' => 120]],
   ],
   'civicaseShowWebformsListSeparately' => [
     'group_name' => 'CiviCRM Preferences',
@@ -78,6 +81,7 @@ $setting = [
     'is_contact' => 0,
     'description' => E::ts('This will show the webforms list in a separate dropdown.'),
     'help_text' => '',
+    'settings_pages' => ['case' => ['weight' => 130]],
   ],
   'civicaseWebformsDropdownButtonLabel' => [
     'group_name' => 'CiviCRM Preferences',
@@ -98,6 +102,7 @@ $setting = [
     'is_contact' => 0,
     'description' => E::ts('Label for the Webforms dropdown button'),
     'help_text' => '',
+    'settings_pages' => ['case' => ['weight' => 140]],
   ],
   'showFullContactNameOnActivityFeed' => [
     'group_name' => 'CiviCRM Preferences',
@@ -113,6 +118,7 @@ $setting = [
     'is_contact' => 0,
     'description' => E::ts('This configuration determines whether or not the full name of the activity creator is displayed in the case activity feed.'),
     'help_text' => '',
+    'settings_pages' => ['case' => ['weight' => 150]],
   ],
   'includeActivitiesForInvolvedContact' => [
     'group_name' => 'CiviCRM Preferences',
@@ -128,6 +134,7 @@ $setting = [
     'is_contact' => 0,
     'description' => E::ts("Cases I'm involved in filter will include 'activities created by me' and 'activities assigned to me'."),
     'help_text' => '',
+    'settings_pages' => ['case' => ['weight' => 160]],
   ],
   'civicaseSingleCaseRolePerType' => [
     'group_name' => 'CiviCRM Preferences',
@@ -146,6 +153,7 @@ $setting = [
     'is_contact' => 0,
     'description' => E::ts('This setting will only allow one active instance of each case role for all case types.'),
     'help_text' => '',
+    'settings_pages' => ['case' => ['weight' => 15]],
   ],
   'civicaseLimitRecipientFields' => [
     'group_name' => 'CiviCRM Preferences',
@@ -161,6 +169,7 @@ $setting = [
     'is_contact' => 0,
     'description' => E::ts('This setting will only allow selected contacts to be added to recipient and Cc/Bcc fields in bulk email.'),
     'help_text' => '',
+    'settings_pages' => ['case' => ['weight' => 170]],
   ],
   'civicaseRestrictCaseEmailContacts' => [
     'group_name' => 'CiviCRM Preferences',
@@ -175,10 +184,8 @@ $setting = [
     'is_domain' => 1,
     'is_contact' => 0,
     'description' => '',
-    'help_text' => TRUE,
-    'html_attributes' => [
-      'data-help-text' => E::ts('When this setting is enabled users will only be able to add existing contacts who are either the case clients or people currently involved with the case as recipients of new emails.'),
-    ],
+    'help_text' => E::ts('When this setting is enabled users will only be able to add existing contacts who are either the case clients or people currently involved with the case as recipients of new emails.'),
+    'settings_pages' => ['case' => ['weight' => 180]],
   ],
   'quotations_notes' => [
     'group_name' => 'Contribute Preferences',

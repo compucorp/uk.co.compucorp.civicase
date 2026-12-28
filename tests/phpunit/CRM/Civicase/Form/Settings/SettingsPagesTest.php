@@ -18,6 +18,11 @@ class CRM_Civicase_Form_Settings_SettingsPagesTest extends BaseHeadlessTest {
   const CONTRIBUTE_PATH = 'civicrm/admin/setting/preferences/contribute';
 
   /**
+   * Path of the case settings page.
+   */
+  const CASE_PATH = 'civicrm/admin/setting/case';
+
+  /**
    * The quotations note has its place among the invoicing settings.
    */
   public function testQuotationsNoteIsShownWithTheInvoicingSettings() {
@@ -43,6 +48,52 @@ class CRM_Civicase_Form_Settings_SettingsPagesTest extends BaseHeadlessTest {
 
       $this->assertSame($note, Civi::settings()->get('quotations_notes'));
       $this->assertEquals('Pay by bank transfer', Civi::settings()->get('invoice_notes'));
+    }
+  }
+
+  /**
+   * The case settings page lists the settings of CiviCRM and of CiviCase.
+   */
+  public function testCaseSettingsPageListsAllSettings() {
+    $form = $this->openPage(CRM_Admin_Form_Setting_Case::class, self::CASE_PATH);
+
+    $fields = array_keys($form->getTemplateVariable('settingSections')['default']['fields']);
+    $this->assertEquals([
+      'civicaseRedactActivityEmail',
+      'civicaseAllowMultipleClients',
+      'civicaseSingleCaseRolePerType',
+      'civicaseNaturalActivityTypeSort',
+      'civicaseShowCaseActivities',
+      'civicaseAllowCaseLocks',
+      'civicaseShowComingSoonCaseSummaryBlock',
+      'civicaseAllowLinkedCasesTab',
+      'civicaseShowWebformsListSeparately',
+      'civicaseWebformsDropdownButtonLabel',
+      'showFullContactNameOnActivityFeed',
+      'includeActivitiesForInvolvedContact',
+      'civicaseLimitRecipientFields',
+      'civicaseRestrictCaseEmailContacts',
+      'civicaseAllowCaseWebform',
+      'civicaseWebformUrl',
+    ], array_slice($fields, 0, 16));
+  }
+
+  /**
+   * The settings of CiviCase are saved with the case settings page.
+   */
+  public function testCaseSettingsAreSaved() {
+    foreach ([TRUE, FALSE] as $isOn) {
+      $this->savePage(CRM_Admin_Form_Setting_Case::class, self::CASE_PATH, [
+        'civicaseAllowCaseLocks' => $isOn ? '1' : '',
+        'civicaseSingleCaseRolePerType' => $isOn ? '1' : '',
+        'civicaseAllowCaseWebform' => $isOn ? '1' : '',
+        'civicaseWebformUrl' => $isOn ? '/node/233' : '',
+      ]);
+
+      $this->assertSame($isOn, (bool) Civi::settings()->get('civicaseAllowCaseLocks'));
+      $this->assertSame($isOn, (bool) Civi::settings()->get('civicaseSingleCaseRolePerType'));
+      $this->assertSame($isOn, (bool) Civi::settings()->get('civicaseAllowCaseWebform'));
+      $this->assertEquals($isOn ? '/node/233' : '', Civi::settings()->get('civicaseWebformUrl'));
     }
   }
 
